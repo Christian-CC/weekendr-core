@@ -1109,6 +1109,15 @@ func (clt *Client) SetBandwidthLimitsMbitsPerSec(down int, up int) error {
 	})
 }
 
+// SetBandwidthLimitsKiBPerSec sets Syncthing's limits in its own unit,
+// KiB/s (0 = unlimited), for limits below what the Mbit setter can express.
+func (clt *Client) SetBandwidthLimitsKiBPerSec(down int, up int) error {
+	return clt.changeConfiguration(func(cfg *config.Configuration) {
+		cfg.Options.MaxRecvKbps = max(down, 0)
+		cfg.Options.MaxSendKbps = max(up, 0)
+	})
+}
+
 type Progress struct {
 	BytesTotal int64
 	BytesDone  int64

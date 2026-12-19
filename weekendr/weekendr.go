@@ -14,7 +14,7 @@ import (
 )
 
 // Version is incremented manually on each xcframework build.
-const Version = "0.1.55"
+const Version = "0.1.57"
 
 // CoreVersion returns the build version so Swift can read it via gomobile.
 func CoreVersion() string { return Version }
@@ -35,6 +35,16 @@ var (
 func Configure(discoveryURL string, relayURL string) {
 	discoveryServerURL = discoveryURL
 	relayServerURL = relayURL
+}
+
+// directConnections lets devices connect to each other directly (same Wi-Fi,
+// or across the internet where NAT allows) before falling back to the relay.
+var directConnections = true
+
+// SetDirectConnections chooses direct connections with the relay as fallback
+// (true, the default) or relay-only (false). Call before StartSyncthing.
+func SetDirectConnections(enabled bool) {
+	directConnections = enabled
 }
 
 // SyncthingClient is the subset of the Syncthing API required by Weekendr.

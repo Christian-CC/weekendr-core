@@ -382,12 +382,21 @@ func (c *Client) StartSyncthing(dataDir string) error {
 	// Updates paths in-place so peer/share config is preserved.
 	migrateFolderPaths(st, dataDir)
 
-	// Force relay-only connections. Direct TCP/QUIC connections fail on iOS
-	// because the OS aggressively closes incoming TLS handshakes ("broken
-	// pipe"). By omitting tcp:// and quic:// listen addresses, all traffic
-	// goes through the private relay server. configureServers below appends
-	// the relay address to the listen list via SetRelayAddresses.
-	if err := st.SetListenAddresses(sushitrain.List([]string{})); err != nil {
+	// Listen for direct TCP/QUIC connections so devices on the same Wi-Fi
+	// (or reachable across NAT) skip the relay; the relay address that
+	// configureServers appends below stays as the fallback. Port 0 picks a
+	// free port, so several instances on one host (simulators) never clash;
+	// discovery announces the real one.
+	//
+	// SetDirectConnections(false) restores the old relay-only mode. That
+	// mode was introduced because iOS closed incoming TLS handshakes
+	// ("broken pipe"); keep it available until direct connections are
+	// proven on real devices.
+	listen := []string{}
+	if directConnections {
+		listen = []string{"tcp://0.0.0.0:0", "quic://0.0.0.0:0"}
+	}
+	if err := st.SetListenAddresses(sushitrain.List(listen)); err != nil {
 		return fmt.Errorf("setting listen addresses: %w", err)
 	}
 
@@ -714,4 +723,19 @@ func (c *Client) acceptPendingFolders() {
 			}
 		}
 	}
+}
+
+// SetBandwidthLimitKiBps caps Syncthing's download and upload rate in KiB/s
+// (0 = no limit) on every connection, LAN and relay alike. It exists so tests
+// can simulate a poor network; the app does not offer it to users. Persists
+// in the Syncthing config like any other option.
+func (c *Client) SetBandwidthLimitKiBps(down, up int) error {
+	a, ok := c.syncthing.(*sushitrainAdapter)
+	if !ok || a == nil {
+		return fmt.Errorf("syncthing not started")
+	}
+	if err := a.st.SetBandwidthLimitsKiBPerSec(down, up); err != nil {
+		return err
+	}
+	return a.st.SetBandwidthLimitedInLAN(down > 0 || up > 0)
 }
