@@ -43,6 +43,9 @@ func parseTakenAt(s string) (time.Time, bool) {
 // the given location and date. It uses the forecast endpoint for recent dates
 // (within archiveDelayDays) and the archive endpoint for older ones.
 //
+// The weather service only learns the place to about 10 km (one decimal), which
+// is as fine as its own grid.
+//
 // Returns (nil, nil, nil) when the API has no data for that day; an error is
 // returned only on transport / decoding / HTTP-status failures.
 func fetchWeather(lat, lon float64, date time.Time) (*float64, *int, error) {
@@ -59,12 +62,12 @@ func fetchWeather(lat, lon float64, date time.Time) (*float64, *int, error) {
 			pastDays = 92 // Open-Meteo caps past_days at 92
 		}
 		url = fmt.Sprintf(
-			"https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&past_days=%d&forecast_days=1&daily=temperature_2m_max,weather_code&timezone=auto",
+			"https://api.open-meteo.com/v1/forecast?latitude=%.1f&longitude=%.1f&past_days=%d&forecast_days=1&daily=temperature_2m_max,weather_code&timezone=auto",
 			lat, lon, pastDays,
 		)
 	} else {
 		url = fmt.Sprintf(
-			"https://archive-api.open-meteo.com/v1/archive?latitude=%.4f&longitude=%.4f&start_date=%s&end_date=%s&daily=temperature_2m_max,weather_code&timezone=auto",
+			"https://archive-api.open-meteo.com/v1/archive?latitude=%.1f&longitude=%.1f&start_date=%s&end_date=%s&daily=temperature_2m_max,weather_code&timezone=auto",
 			lat, lon, dateStr, dateStr,
 		)
 	}
